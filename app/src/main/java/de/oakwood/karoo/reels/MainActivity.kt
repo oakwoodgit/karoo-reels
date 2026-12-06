@@ -30,6 +30,9 @@ class MainActivity : Activity() {
         webView = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
             settings.javaScriptEnabled = true
+            // Use Instagram's desktop web experience so login buttons do not
+            // prefer the Android app / Play Store hand-off on this head unit.
+            settings.userAgentString = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
             settings.loadsImagesAutomatically = true
@@ -79,7 +82,13 @@ class MainActivity : Activity() {
      */
     private fun handleUrl(view: WebView?, rawUrl: String?): Boolean {
         if (rawUrl.isNullOrBlank()) return true
-        val scheme = android.net.Uri.parse(rawUrl).scheme?.lowercase()
+        val parsed = android.net.Uri.parse(rawUrl)
+        val scheme = parsed.scheme?.lowercase()
+        val host = parsed.host?.lowercase().orEmpty()
+
+        // Never navigate to Google Play from this head unit.
+        if (host == "play.google.com" || host == "market.android.com") return true
+        if (scheme == "market") return true
         if (scheme == "http" || scheme == "https") return false
 
         if (scheme == "intent") {
@@ -88,7 +97,9 @@ class MainActivity : Activity() {
                 val fallback = intent.getStringExtra("browser_fallback_url")
                 if (!fallback.isNullOrBlank()) {
                     val fallbackUri = android.net.Uri.parse(fallback)
-                    if (fallbackUri.scheme == "http" || fallbackUri.scheme == "https") {
+                    val fallbackHost = fallbackUri.host?.lowercase().orEmpty()
+                    if ((fallbackUri.scheme == "http" || fallbackUri.scheme == "https") &&
+                        fallbackHost != "play.google.com" && fallbackHost != "market.android.com") {
                         view?.loadUrl(fallback)
                     }
                 }
