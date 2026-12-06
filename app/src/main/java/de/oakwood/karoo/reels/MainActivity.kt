@@ -30,9 +30,9 @@ class MainActivity : Activity() {
         webView = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
             settings.javaScriptEnabled = true
-            // Use Instagram's desktop web experience so login buttons do not
-            // prefer the Android app / Play Store hand-off on this head unit.
-            settings.userAgentString = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            // Keep Android WebView's default mobile user agent so Instagram
+            // renders its mobile Reels layout. Play Store hand-offs are blocked
+            // separately in handleUrl().
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
             settings.loadsImagesAutomatically = true
