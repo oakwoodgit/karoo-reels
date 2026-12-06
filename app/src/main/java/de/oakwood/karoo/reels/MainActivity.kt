@@ -30,16 +30,16 @@ class MainActivity : Activity() {
         webView = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
             settings.javaScriptEnabled = true
-            // Keep Android WebView's default mobile user agent so Instagram
-            // renders its mobile Reels layout. Play Store hand-offs are blocked
-            // separately in handleUrl().
+            // Explicit Android Chrome mobile UA: the stock Karoo WebView UA can
+            // make Instagram choose its desktop/tablet Reels layout.
+            settings.userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
             settings.loadsImagesAutomatically = true
             settings.mediaPlaybackRequiresUserGesture = false
             settings.cacheMode = WebSettings.LOAD_DEFAULT
-            settings.useWideViewPort = true
-            settings.loadWithOverviewMode = true
+            settings.useWideViewPort = false
+            settings.loadWithOverviewMode = false
             settings.builtInZoomControls = false
             settings.displayZoomControls = false
             settings.javaScriptCanOpenWindowsAutomatically = true
