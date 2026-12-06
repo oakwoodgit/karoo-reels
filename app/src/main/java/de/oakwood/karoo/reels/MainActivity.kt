@@ -2,6 +2,7 @@ package de.oakwood.karoo.reels
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -44,7 +45,15 @@ class MainActivity : Activity() {
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = false
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                    return handleUrl(view, request?.url?.toString())
+                }
+
+                @Suppress("DEPRECATION")
+                override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
+                    return handleUrl(view, url)
+                }
+
                 override fun onPageFinished(view: WebView?, url: String?) { hint.visibility = View.GONE }
             }
         }
@@ -60,6 +69,34 @@ class MainActivity : Activity() {
         setContentView(root)
         if (savedInstanceState == null) webView.loadUrl("https://www.instagram.com/reels/")
         else webView.restoreState(savedInstanceState)
+    }
+
+    /**
+     * Instagram sometimes sends app/deep-link schemes (for example intent:// or fb://).
+     * A Karoo has no matching phone app, so keep normal web links in the WebView and
+     * use an intent's HTTPS fallback when one is provided. Silently consume unsupported
+     * schemes instead of showing Chromium's ERR_UNKNOWN_URL_SCHEME page.
+     */
+    private fun handleUrl(view: WebView?, rawUrl: String?): Boolean {
+        if (rawUrl.isNullOrBlank()) return true
+        val scheme = android.net.Uri.parse(rawUrl).scheme?.lowercase()
+        if (scheme == "http" || scheme == "https") return false
+
+        if (scheme == "intent") {
+            try {
+                val intent = Intent.parseUri(rawUrl, Intent.URI_INTENT_SCHEME)
+                val fallback = intent.getStringExtra("browser_fallback_url")
+                if (!fallback.isNullOrBlank()) {
+                    val fallbackUri = android.net.Uri.parse(fallback)
+                    if (fallbackUri.scheme == "http" || fallbackUri.scheme == "https") {
+                        view?.loadUrl(fallback)
+                    }
+                }
+            } catch (_: Exception) {
+                // Unsupported or malformed deep link: stay on the current web page.
+            }
+        }
+        return true
     }
 
     private fun enterImmersiveMode() {
